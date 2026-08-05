@@ -24,6 +24,13 @@ Create two Azure virtual machines:
 
 ---
 
+***Victim VM***
+
+<img width="1731" height="482" alt="5" src="https://github.com/user-attachments/assets/556f6097-e397-4f20-aaad-5ba0e96c3fea" />
+
+
+---
+
 ### 2. Install Sysmon on the Victim VM
 
 Install Microsoft Sysmon on the victim virtual machine.
@@ -40,9 +47,66 @@ This lab primarily uses:
 * **Sysmon Event ID 3:** Network connection
 * **Sysmon Event ID 11:** File creation
 
+### Install and Configure Sysmon
+
+### A. Install Sysmon
+
+Run each PowerShell command below separately to install Sysmon.
+
+```powershell
+# Create the working folder
+New-Item -ItemType Directory -Path C:\Sysmon -Force
+Set-Location C:\Sysmon
+
+# Download Sysmon from Microsoft Sysinternals
+Invoke-WebRequest -Uri "https://download.sysinternals.com/files/Sysmon.zip" -OutFile "Sysmon.zip"
+Expand-Archive -Path "Sysmon.zip" -DestinationPath "C:\Sysmon" -Force
+
+# Download the SwiftOnSecurity Sysmon configuration file
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/SwiftOnSecurity/sysmon-config/master/sysmonconfig-export.xml" -OutFile "sysmonconfig.xml"
+
+# Install Sysmon using the downloaded configuration file
+.\Sysmon64.exe -accepteula -i sysmonconfig.xml
+```
+
+
+#### B. Edit the Sysmon Configuration File
+
+Open PowerShell and run the following command:
+```powershell
+
+notepad C:\Sysmon\sysmonconfig.xml
+```
+
+1. Press `Ctrl + F` and search for:
+
+```xml
+<FileCreate onmatch="include">
+```
+
+2. Make sure it says `FileCreate`, not `FileCreateTime`. They look similar, but they are different events.
+
+3. Immediately after the opening `<FileCreate onmatch="include">` line, add the following rules:
+
+```xml
+<TargetFilename condition="end with">.zip</TargetFilename>
+<TargetFilename condition="end with">.7z</TargetFilename>
+<TargetFilename condition="end with">.rar</TargetFilename>
+```
+
+4. Save and close the configuration file.
+
+5. Open PowerShell and run the following command to reload the configuration so Sysmon applies the changes:
+
+```powershell
+C:\Sysmon\Sysmon64.exe -c C:\Sysmon\sysmonconfig.xml
+```
+
 ---
 
 ### 3. Install the Azure Monitor Agent
+
+***Note the installation of the Azure Monitor Agent will be completed in the same workflow as Step 4 DCR***
 
 Install the Azure Monitor Agent, or AMA, on the victim VM.
 
@@ -56,7 +120,7 @@ Sysmon → Azure Monitor Agent → Log Analytics
 
 ---
 
-### 4. Create a Data Collection Rule
+### 4. Create a Data Collection Rule (DCR)
 
 Create a Data Collection Rule, or DCR, and associate it with the victim VM.
 
@@ -66,6 +130,12 @@ The DCR tells the Azure Monitor Agent:
 * Where to deliver those logs (in our case Log Analytics). 
 
 For this lab, the Sysmon events are delivered to the `Event` table in Log Analytics.
+
+---
+
+<img width="775" height="719" alt="6" src="https://github.com/user-attachments/assets/5dacc353-3586-4693-8a4f-97582c9d6e22" />
+
+<img width="1637" height="413" alt="7" src="https://github.com/user-attachments/assets/4e0442f7-c4e5-4d98-b7cb-97d0bf424d54" />
 
 ---
 
@@ -104,13 +174,34 @@ Microsoft Sentinel serves as the SIEM platform for the lab. It receives and anal
 * Traffic Analytics data
 * Incident information
 
+Portal search > type Microsoft Sentinel
+Click + Create (or Add).
+From the list, select your workspace log-analytics-incident-response.
+Click Add / Enable Sentinel.
+Wait for it to attach (a minute or two)
+
+
 ---
 
 ### 8. Create 10 GB of Synthetic Data
 
-Create approximately 10 GB of synthetic test data on the victim VM.
+Create approximately 10 GB of synthetic test data on the victim VM using powershell
 
 This data represents the sensitive information that the attacker will compress and exfiltrate during the attack simulation.
+
+
+
+```powershell
+
+$dir = 'C:\proprietary_data'
+New-Item -ItemType Directory -Path $dir -Force
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$buf = New-Object byte[] (1MB)
+$fs = [System.IO.File]::Create("$dir\company_ip.bin")
+for ($i=0; $i -lt 10240; $i++) { $rng.GetBytes($buf); $fs.Write($buf,0,$buf.Length) }
+$fs.Close()
+
+```
 
 ---
 
@@ -449,6 +540,11 @@ Volume
 Create a scheduled analytics rule in Microsoft Sentinel using the full correlation query.
 
 The analytics rule converts the KQL query into an automated detection.
+
+---
+
+<img width="1882" height="841" alt="lab2" src="https://github.com/user-attachments/assets/8028ca6b-35c1-4af8-a229-0665b7ceebab" />
+
 
 ---
 
