@@ -583,6 +583,15 @@ Before the playbook can isolate the VM, it must:
 1. Organize the entities.
 2. Add inbound and outbound NSG rules.
 
+---
+
+<img width="1787" height="929" alt="1" src="https://github.com/user-attachments/assets/b32c5fa3-cbc3-420a-ac11-3cfd26a4ab86" />
+
+---
+
+<img width="1171" height="917" alt="4" src="https://github.com/user-attachments/assets/36fccf23-6a4c-4d15-8310-1c6bcdd8a15f" />
+
+----
 
 ### Step 5: Automate the Playbook
 
@@ -609,6 +618,14 @@ Confirm that:
 * The playbook identifies the correct endpoint.
 * Restrictive inbound and outbound NSG rules are created.
 * The victim VM loses network connectivity.
+
+---
+
+<img width="1513" height="857" alt="2" src="https://github.com/user-attachments/assets/ed0bd2f0-2b43-49c5-b78e-6bf570e956ad" />
+
+---
+
+<img width="1918" height="881" alt="3" src="https://github.com/user-attachments/assets/e779e611-0105-42c6-ac31-7ee3ffefb53b" />
 
 ---
 
